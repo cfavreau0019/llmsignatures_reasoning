@@ -215,8 +215,8 @@ def selected(rows: list[dict], a) -> list[dict]:
             continue
         if a.passed and r["status"] != "pass":
             continue
-        if a.id and not any(x in str(r["id"]) or x == str(r["row"]) for x in a.id):
-            continue
+        if a.id and not any((x == str(r["row"])) if x.isdigit() and len(x) <= 6 else (x in str(r["id"])) for x in a.id):
+            continue                                       # a plain number is a row number; anything else an id substring
         if a.domain and a.domain.lower() not in str(r["domain"]).lower():
             continue
         if a.n_steps is not None and r["n_steps"] != a.n_steps:
@@ -327,7 +327,7 @@ def main() -> int:
     w.add_argument("--offset", type=int, default=0)
     w.add_argument("--failed", action="store_true", help="only rows that did not pass")
     w.add_argument("--passed", action="store_true", help="only rows that passed")
-    w.add_argument("--id", nargs="+", help="id substring(s) or row number(s)")
+    w.add_argument("--id", nargs="+", help="row number(s) (plain numbers), or id substring(s) such as SYN_ES_79c1")
     w.add_argument("--domain", help="substring of the domain, e.g. 'earth'")
     w.add_argument("--n-steps", type=int, default=None)
     w.add_argument("--below", type=int, default=None, help="only rows whose lowest score is < N")
