@@ -5,6 +5,7 @@ transformers>=4.44
 datasets>=2.20
 numpy>=1.26,<3
 pyyaml>=6.0
+pydantic>=2.0       # schemas/: typed models for each dataset's output
 tqdm>=4.66
 python-dotenv>=1.0   # optional: auto-load a project .env (a built-in fallback parser is used if absent)
 
