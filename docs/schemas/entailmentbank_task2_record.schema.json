@@ -92,7 +92,7 @@
         },
         "worldtree_provenance": {
           "type": "object",
-          "description": "Gold leaves only (even in task 2). `uuid` is '' for annotator-added facts (== the `add_list` entries).",
+          "description": "Gold leaves only (even in task 2); identical in tasks 1 and 2. `uuid` is '' for annotator-added facts (== the `add_list` entries). WARNING: the keys use their own sent1..sentK numbering, NOT the numbering of `triples` / `proof` (the same key set, but a different sentence per key); match a leaf to its entry by TEXT within the record.",
           "patternProperties": {
             "^sent[0-9]+$": {
               "type": "object",
@@ -161,7 +161,7 @@
         },
         "add_list": {
           "type": "array",
-          "description": "Facts the annotators wrote (not in WorldTree).",
+          "description": "Facts the annotators wrote (not in WorldTree). `sid` uses the numbering of `worldtree_provenance`, NOT that of `triples`; identical in tasks 1 and 2.",
           "items": {
             "type": "object",
             "required": [
@@ -227,7 +227,7 @@
     "len(meta.triples) == len(gold leaves) + len(meta.distractors)",
     "proof leaf ids subset of context ids and disjoint from meta.distractors",
     "gold leaf text set == the task-1 record's meta.triples text set (same row index)",
-    "meta.worldtree_provenance.keys() == gold leaf ids only",
+    "meta.worldtree_provenance == the task-1 record's (identical; keys are sent1..sentK in the original numbering, NOT the task-2 gold leaf ids)",
     "proof == meta.step_proof; meta.hypothesis_id == 'int' + str(length_of_proof)"
   ]
 }

@@ -287,6 +287,28 @@ def integrity_section(raw: dict) -> dict:
     out["task1_add_list_sids_subset_of_triples"] = sum(
         all(a["sid"] in r["meta"]["triples"] for a in r["meta"]["add_list"]) for r in allr)
 
+    # The ids in worldtree_provenance / add_list are NOT the ids of triples: same key set, different sentences.
+    t2all = [b for s in SPLITS for b in raw[(2, s)]]
+    out["provenance_vs_triples_numbering"] = {
+        "task1_leaf_text_equals_provenance_original_text_SAME_KEY": f"{sum(r['meta']['triples'][k] == v['original_text'] for r in allr for k, v in r['meta']['worldtree_provenance'].items())}/{n_leaf}",
+        "task2_leaf_text_equals_provenance_original_text_SAME_KEY": f"{sum(b['meta']['triples'].get(k) == v['original_text'] for b in t2all for k, v in b['meta']['worldtree_provenance'].items())}/{n_leaf}",
+        "task1_leaf_text_equals_some_original_text_in_own_record": f"{pv_ok}/{n_leaf}",
+        "task1_records_with_a_repeated_leaf_text": sum(
+            len(r["meta"]["triples"]) != len(set(r["meta"]["triples"].values())) for r in allr),
+        "task1_add_list_fact_equals_triples[sid]": f"{sum(r['meta']['triples'].get(a['sid']) == a['fact'] for r in allr for a in r['meta']['add_list'])}/{sum(len(r['meta']['add_list']) for r in allr)}",
+        "task2_add_list_fact_equals_triples[sid]": f"{sum(b['meta']['triples'].get(a['sid']) == a['fact'] for b in t2all for a in b['meta']['add_list'])}/{sum(len(b['meta']['add_list']) for b in t2all)}",
+        "task1_add_list_sids_equal_empty_uuid_provenance_keys": sum(
+            {a["sid"] for a in r["meta"]["add_list"]} == {k for k, v in r["meta"]["worldtree_provenance"].items() if not v["uuid"]}
+            for r in allr),
+        "task2_provenance_identical_to_task1": sum(
+            a["meta"]["worldtree_provenance"] == b["meta"]["worldtree_provenance"] for a, b in zip(allr, t2all)),
+        "task2_add_list_identical_to_task1": sum(
+            a["meta"]["add_list"] == b["meta"]["add_list"] for a, b in zip(allr, t2all)),
+        "task2_provenance_keys_equal_gold_ids_in_task2_numbering": sum(
+            set(b["meta"]["worldtree_provenance"]) == set(b["meta"]["triples"]) - set(b["meta"]["distractors"])
+            for b in t2all),
+    }
+
     # task 2
     ok_ctx = ok_gold = 0
     pos = []

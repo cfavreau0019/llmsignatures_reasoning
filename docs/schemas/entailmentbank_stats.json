@@ -1477,6 +1477,18 @@
   "task1_leaf_text_in_own_provenance_original_text": "6779/8106",
   "task1_provenance_keys_equal_triple_keys": 1840,
   "task1_add_list_sids_subset_of_triples": 1840,
+  "provenance_vs_triples_numbering": {
+   "task1_leaf_text_equals_provenance_original_text_SAME_KEY": "1573/8106",
+   "task2_leaf_text_equals_provenance_original_text_SAME_KEY": "257/8106",
+   "task1_leaf_text_equals_some_original_text_in_own_record": "6779/8106",
+   "task1_records_with_a_repeated_leaf_text": 0,
+   "task1_add_list_fact_equals_triples[sid]": "503/2583",
+   "task2_add_list_fact_equals_triples[sid]": "118/2583",
+   "task1_add_list_sids_equal_empty_uuid_provenance_keys": 1840,
+   "task2_provenance_identical_to_task1": 1840,
+   "task2_add_list_identical_to_task1": 1840,
+   "task2_provenance_keys_equal_gold_ids_in_task2_numbering": 3
+  },
   "task2_context_has_25_sentences": 1840,
   "task2_gold_ids_in_context_and_not_distractor": 1840,
   "task2_gold_leaf_text_set == task1_leaf_text_set": 1840,

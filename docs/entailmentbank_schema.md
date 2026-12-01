@@ -85,6 +85,12 @@ record                                                         task:  1  2  3
 ```
 
 Task 3 therefore lacks 3 top-level keys and 9 `meta` keys relative to tasks 1/2 (and `worldtree_provenance` changes shape).
+
+> **Numbering trap (tasks 1 and 2).** `worldtree_provenance` and `add_list` are copied unchanged into task 2 and use
+> their own `sent1…sentK` numbering. It is the *same set of ids* as `triples` in task 1 but **a different sentence
+> per id**, and in task 2 it is not the gold ids at all. Never join a sentence to its WorldTree `uuid` or to
+> `add_list` by `sentN`; match by text within the record (no record repeats a leaf text). Task 3's provenance is
+> keyed correctly (`sid` matches `triples`). Evidence: [§5 D12](#5-data-field-dependencies), issue 8 in [§9](#9-issues-that-affect-the-loader).
 `additionalProperties: false` is set everywhere in the JSON Schemas, so any new key in a future release is flagged.
 
 ### Running example (`MSA_2015_5_8`, depth 3 / 4 steps / 5 leaves)
@@ -136,7 +142,7 @@ Distribution columns are over all 1,840 task-1 records unless stated. "words" = 
 | `question_text`, `answer_text` | string | 1 2 3 | — | exact copies of `question` / `answer` (1,840/1,840). |
 | `triples` | `{sentN: string}` | 1 2 3 | `{"sent1": "the sun rising / setting occurs once per day", …}` | key set is `sent1…sentK` contiguous. Task 1: = parsed `context` (1,840/1,840). Tasks 2, 3: 25 entries = parsed `context`. Leaf sentences: median 8 words, p95 18, max 35; 5,358 distinct of 8,106 (`water is a kind of substance` appears 51×). Uses ` / ` as "or" (659 leaves); **task 3** uses `;` for the same marker. |
 | `core_concepts` | `[string]` | 1 2 3 | `["the sun rising and setting is the event that occurs once per day"]` | 1: 1,003 · 2: 547 · 3: 221 · 4: 54 · 5+: 12 · **0: 3 records**. |
-| `worldtree_provenance` | object (1,2) / array (3) | 1 2 3 | `{"sent1": {"uuid": "f8be-9407-d60e-6282", "original_text": "…"}}` | Tasks 1/2: one entry per **gold leaf** (8,106 total, also in task 2). `uuid == ""` for **2,583** entries — exactly the number of `add_list` entries (annotator-written facts). 5,514 of 5,523 non-empty uuids are keys of the supporting corpus. Leaf text equals its `original_text` for 6,779/8,106 (the rest were edited by annotators). Task 3: array over all 25 sentences, with `relevance_score` (e.g. 0.9987); `uuid == ""` in 369. |
+| `worldtree_provenance` | object (1,2) / array (3) | 1 2 3 | `{"sent1": {"uuid": "f8be-9407-d60e-6282", "original_text": "…"}}` | Tasks 1/2: one entry per **gold leaf** (8,106 total), **identical in tasks 1 and 2 (1,840/1,840)** and keyed by its own `sent1…sentK` numbering, which is **not** the numbering of `triples` / `proof` (see [§5 D12](#5-data-field-dependencies)): match a leaf to its entry by **text**, not by key. `uuid == ""` for **2,583** entries — exactly the number of `add_list` entries (annotator-written facts). 5,514 of 5,523 non-empty uuids are keys of the supporting corpus. Matched by text within its own record, a leaf equals some entry's `original_text` for 6,779/8,106 (the other 1,327 were edited by annotators); matched by key, only 1,573 (task 1) / 257 (task 2) agree, which is chance. Task 3: array over all 25 sentences, with `relevance_score` (e.g. 0.9987); `uuid == ""` in 369. |
 | `hypothesis_id` | string | 1 2 | `int2` | `== "int" + str(length_of_proof)` (1,840/1,840): the root's `int` id. |
 | `intermediate_conclusions` | `{intN: string}` | 1 2 | `{"int1": "…", "int2": "…"}` | 5,881 entries = total number of steps. **Includes the root** (`hypothesis_id`), whose text `==` `hypothesis` (1,840/1,840). Median 10 words (3–35). |
 | `distractors` | `[sentN]` | 1 2 | `["sent7", …]` | task 1: always `[]`. Task 2: 8–24 (median 21, mean 20.6). Ids of `triples` entries that are not gold leaves. |
@@ -144,7 +150,7 @@ Distribution columns are over all 1,840 task-1 records unless stated. "words" = 
 | `step_proof` | string | 1 2 | — | `== proof` (1,840/1,840). |
 | `lisp_proof` | string | 1 2 | `((((sent1 sent3) -> int1) sent2) -> int2)` | nested S-expression; root is `intN`. |
 | `polish_proof` | string | 1 2 | `# int2 & # int1 & sent1 sent3 sent2` | prefix notation. For 4 records `lisp_proof`/`polish_proof` leaf sets differ from `proof` (the 4 trees with a dangling intermediate, [§9](#9-issues-that-affect-the-loader)). |
-| `add_list` | `[{sid, fact}]` | 1 2 | `[{"sid": "sent2", "fact": "earth is a kind of celestial object"}]` | 0: 670 (36 %) · 1: 500 · 2: 317 · 3: 161 · 4: 105 · 5: 35 · 6+: 52. `sid` ∈ `triples` (1,840/1,840). |
+| `add_list` | `[{sid, fact}]` | 1 2 | `[{"sid": "sent2", "fact": "earth is a kind of celestial object"}]` | 0: 670 (36 %) · 1: 500 · 2: 317 · 3: 161 · 4: 105 · 5: 35 · 6+: 52. `sid` uses the **provenance numbering** (the set of `add_list` sids equals the set of empty-`uuid` provenance keys in 1,840/1,840 records), **not** the `triples` numbering: only 503/2,583 facts equal `triples[sid]` in task 1 (118 in task 2), by chance. Identical in tasks 1 and 2. |
 | `delete_list` | `[{uuid, fact}]` | 1 2 | `[{"uuid": "02f7-3d00-6d43-0289", "fact": "revolving is a kind of motion"}]` | WorldTree facts shown to the annotator but not used; 36,181 entries, median 20 per record (6–34). |
 
 ### 3.3 Identifier grammar
@@ -211,8 +217,8 @@ flowchart TD
   P -- "step count" --> LEN["length_of_proof"]
   TR -- "gold leaves used by" --> P
   TR -- "task 2: complement is" --> DIS["meta.distractors"]
-  TR --> PROV["meta.worldtree_provenance"]
-  PROV -- "uuid == '' <=> fact is in" --> ADD["meta.add_list"]
+  TR -. "same leaves; match by TEXT only (sentN keys differ)" .- PROV["meta.worldtree_provenance"]
+  PROV -- "uuid == '' <=> fact is in (same numbering)" --> ADD["meta.add_list"]
   PROV -- "uuid is a key of" --> CORP[("worldtree corpus json")]
   T1["task_1 record i"] -. "same id, question, hypothesis" .- T2["task_2 record i"]
   T1 -. "same row" .- T3["task_3 record i"]
@@ -234,6 +240,7 @@ Checked invariants (all hold unless stated; counts are out of 1,840 records):
 | D9 | `depth_of_proof == depth recomputed from proof` | **1,794** (46 violations) |
 | D10 | task 3: every gold leaf text present in `context` | **no** — 5,195/8,106 verbatim, 5,614/8,106 after case/punctuation normalisation; 985/1,840 trees miss ≥ 1 gold leaf |
 | D11 | ids unique | **no** — 6 duplicate ids (12 records) |
+| D12 | `worldtree_provenance[k]` / `add_list[].sid == k` describe the same sentence as `triples[k]` | **no (tasks 1, 2)** — task 1: leaf text equals `provenance[k].original_text` for 1,573/8,106, task 2 for 257/8,106 (chance level), yet 6,779/8,106 match by text within the record; `add_list[].fact == triples[sid]` for 503/2,583 (task 1), 118/2,583 (task 2). `worldtree_provenance` and `add_list` are identical in tasks 1 and 2 (1,840 each), and the `add_list` sids equal the empty-`uuid` provenance keys (1,840), so those two do agree with each other. Task 2: provenance keys equal the task-2 gold ids in only 3/1,840. Task 3 is keyed correctly: 45,523/45,631 corpus-linked entries match `triples[sid]` after case/punctuation normalisation |
 
 **ID namespaces.** `sentN` is *not* a global key. The same fact has a different `N` in task 1, task 2 and task 3, and
 `intN`/`hypothesis` are per-record. A proof can only be resolved against the id→text map of **the record it belongs to**
@@ -482,9 +489,10 @@ Found while profiling; none are fixed by this document. Ordered by impact.
 | 2 | **Task-3 prompt and reasoning disagree.** Gold leaves are only partly in the 25 retrieved sentences (64.1 % verbatim, 69.3 % normalised; per-tree coverage median 0.80, mean 0.77; 985/1,840 trees miss ≥ 1 gold leaf). Step premise ids use task-1 numbering while the prompt's numbered facts use task-3 numbering (so `premise_ids = ["sent2"]` points at a different sentence than prompt line "2."). 87 % of task-3 contexts contain a duplicated sentence. | §5 D10; `proof_borrowed_from_task1 == True` for all task-3 examples | The reasoning text cites facts the prompt never showed; id-based alignment between steps and prompt facts is invalid for task 3 (it is valid for tasks 1 and 2). |
 | 3 | **`depth_of_proof` is unreliable.** Differs from the depth recomputed from `proof` in 46 records (field > recomputed: 35, field < recomputed: 11); 26 records have `length_of_proof < depth_of_proof`, which is impossible (e.g. `NAEP_2000_4_S12+1`: depth 2, 1 step). One test record has depth 0. | §6.1 | `Example.meta["depth_of_proof"]` copies the raw value. Stratify on recomputed depth. |
 | 4 | **Proofs are DAGs.** 151 proofs (8.2 %) reuse a node; 4 records (3 distinct ids: `Mercury_SC_400053`, `MCAS_2007_5_4772`, and both copies of `Mercury_SC_405304`) contain a derived `intN` that no later step consumes ("dangling"), leaving 13 leaves unreachable from the root; these same 4 are the ones whose `lisp_proof`/`polish_proof` leaf sets differ from `proof`. | §6.1 | Tree-recursive renderers or "each premise has one parent" assumptions break; `conclusion_substitution` propagation can hit multiple consumers. |
-| 5 | **Leaf text is not WorldTree text.** 1,327 of 8,106 leaves differ from their own `worldtree_provenance.original_text` (annotator edits); `uuid == ""` for 2,583 (annotator-written). Separators differ across tasks (` / ` vs `;`). | §3.2 | Exact-text joins between tasks or to the WorldTree corpus lose ≥ 30 % of leaves. |
+| 5 | **Leaf text is not WorldTree text.** 1,327 of 8,106 leaves match no `worldtree_provenance.original_text` in their own record (annotator edits; the match has to be by text, see issue 8); `uuid == ""` for 2,583 (annotator-written). Separators differ across tasks (` / ` vs `;`). | §3.2 | Exact-text joins between tasks or to the WorldTree corpus lose ≥ 30 % of leaves. |
 | 6 | **Leakage across splits.** 454 of the 1,317 distinct test leaf facts also occur in train; 678 of 5,358 distinct leaf facts occur in more than one split; 28 hypothesis texts and 1 question text cross splits. | profile | Memorised facts can masquerade as generalisation. |
 | 7 | **Naming trap.** `meta.distractors` is `[]` for task 3 although 25-sentence contexts are mostly non-gold; `Example.meta["n_distractors"]` is therefore 0 for task 3. `meta.worldtree_provenance` changes type between tasks. | §3.2 | Do not infer "no distractors" from `n_distractors == 0`. |
+| 8 | **`worldtree_provenance` and `add_list` use a different `sentN` numbering from `triples` (tasks 1, 2).** Same key set in task 1, different sentence per key; copied unchanged into task 2, where the keys are not even the gold ids. | §5 D12 | Joining a sentence to its WorldTree `uuid`, or to `add_list`, by `sentN` gives the wrong fact for most leaves (1,573/8,106 agree in task 1). Match by text within the record (unambiguous: no record repeats a leaf text); about 1,327 leaves, the annotator-edited ones, have no match. The repo's loader reads neither field, so loading is unaffected. |
 
 ---
 
