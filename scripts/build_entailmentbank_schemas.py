@@ -67,8 +67,10 @@ def raw_schema(task: int) -> dict:
     if task in (1, 2):
         meta_props["worldtree_provenance"] = {
             "type": "object",
-            "description": "Gold leaves only (even in task 2). `uuid` is '' for annotator-added facts "
-                           "(== the `add_list` entries).",
+            "description": "Gold leaves only (even in task 2); identical in tasks 1 and 2. `uuid` is '' for "
+                           "annotator-added facts (== the `add_list` entries). WARNING: the keys use their own "
+                           "sent1..sentK numbering, NOT the numbering of `triples` / `proof` (the same key set, but "
+                           "a different sentence per key); match a leaf to its entry by TEXT within the record.",
             "patternProperties": {SENT: {"type": "object", "required": ["uuid", "original_text"],
                                          "properties": {"uuid": STR, "original_text": NONEMPTY},
                                          "additionalProperties": False}},
@@ -87,7 +89,9 @@ def raw_schema(task: int) -> dict:
             "step_proof": {**STR, "description": "Identical to top-level `proof`."},
             "lisp_proof": {**STR, "description": "S-expression encoding; the root is `intN`, not `hypothesis`."},
             "polish_proof": {**STR, "description": "Prefix-notation encoding."},
-            "add_list": {"type": "array", "description": "Facts the annotators wrote (not in WorldTree).",
+            "add_list": {"type": "array", "description": "Facts the annotators wrote (not in WorldTree). `sid` uses "
+                                                           "the numbering of `worldtree_provenance`, NOT that of "
+                                                           "`triples`; identical in tasks 1 and 2.",
                          "items": {"type": "object", "required": ["sid", "fact"],
                                    "properties": {"sid": {"type": "string", "pattern": SENT}, "fact": NONEMPTY},
                                    "additionalProperties": False}},
@@ -143,14 +147,16 @@ def raw_schema(task: int) -> dict:
             "meta.intermediate_conclusions[meta.hypothesis_id] == hypothesis",
             "len(meta.intermediate_conclusions) == length_of_proof",
             "every inline `intN: text` in proof == meta.intermediate_conclusions[intN]",
-            "meta.worldtree_provenance.keys() == meta.triples.keys()",
-            "every meta.add_list[].sid in meta.triples",
+            "set(meta.worldtree_provenance) == set(meta.triples) (the same ids sent1..sentK, but NOT the same "
+            "sentence per id: match by text)",
+            "every meta.add_list[].sid in meta.triples (an in-range id only; it indexes the provenance numbering)",
             "every sentN in proof in meta.triples; every key of meta.triples used in proof"],
         2: ["parse_context(context) == meta.triples (25 entries)",
             "len(meta.triples) == len(gold leaves) + len(meta.distractors)",
             "proof leaf ids subset of context ids and disjoint from meta.distractors",
             "gold leaf text set == the task-1 record's meta.triples text set (same row index)",
-            "meta.worldtree_provenance.keys() == gold leaf ids only",
+            "meta.worldtree_provenance == the task-1 record's (identical; keys are sent1..sentK in the original "
+            "numbering, NOT the task-2 gold leaf ids)",
             "proof == meta.step_proof; meta.hypothesis_id == 'int' + str(length_of_proof)"],
         3: ["parse_context(context) == meta.triples (25 entries)",
             "row i has the same id/question/hypothesis as task-1 and task-2 row i",
